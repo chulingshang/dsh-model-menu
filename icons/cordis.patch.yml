@@ -1,0 +1,4 @@
+- insert:
+    - id: composer-model-brand-icons
+      name: '@local/dsh-composer-model-icons'
+      config: {}
