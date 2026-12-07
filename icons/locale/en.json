@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Model menu icons",
+    "description": "Shows brand icons on the composer’s model button and expanded model rows, with a generic icon for unknown models. Keeps grouping, search, and the sidebar unchanged. Narrow layouts keep DSH’s built-in compact button."
+  }
+}
