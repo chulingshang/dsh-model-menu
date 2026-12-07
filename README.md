@@ -2,6 +2,19 @@
 
 给 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 聊天框的模型菜单加上两项功能：**按提供商分组折叠**，以及**模型品牌图标**。这是独立的社区项目，不包含侧栏图标插件，也不改 DSH 的设置页。
 
+## 为什么会有这个项目
+
+起因很朴素：到处领「赛博鸡蛋」。各家免费额度、试用活动、中转站、本地部署轮着来，注册一个客户端就多一组模型——官方的、中转的、免费的、跑在自己机器上的，全都接进同一个 DSH。
+
+结果就是模型菜单里堆了几十个提供商、上百个模型，**选模型变成翻菜单**：不知道哪个是自己常用的，不知道两个同名模型到底走的哪一家，想切回上次那个要滚很久，还容易点错。问题不在于模型多，而在于所有模型被平铺在同一个长列表里，提供商这条最有用的线索反而被淹没了。
+
+所以做了两件很小的事：
+
+- **按提供商分组折叠**——先看有哪几家，点开哪一家才展开那家的模型；打开菜单时自动展开你当前正在用的那组，其余收起。
+- **品牌图标**——按钮上和每一行前面显示对应厂牌图标，一眼看出这是 DeepSeek、Claude、GLM 还是 Qwen，不用逐字读名字。
+
+分组、搜索、键盘操作、模型路由、思考强度全部保留原样，改的只是「你怎么看这个列表」。
+
 ## 下载哪个文件？
 
 | 需求 | 在 [Releases](https://github.com/chulingshang/dsh-model-menu/releases/latest) 下载 | 安装范围 |
@@ -48,4 +61,4 @@
 
 ---
 
-**English:** This community project adds collapsible provider groups and local brand icons to the DSH composer. Install the `.tgz` through the plugin manager for icons only. To get both, use the Windows ZIP on the exact supported DSH `0.2.2-rc.5` build: close DSH, run `python desktop/apply.py status`, then `python desktop/apply.py install`, reopen DSH, and install the included `.tgz`. To undo grouping, close DSH and run `python desktop/apply.py rollback`; disable the icons separately in Plugins. The desktop patch is version- and hash-locked. GitHub's automatic source archives are not installers.
+**English:** This community project adds collapsible provider groups and local brand icons to the DSH composer. It exists because collecting free credits from one provider after another leaves the model menu as one long flat list — dozens of providers, hundreds of models, no visible clue which is which. Grouping puts providers first and expands only the one you want; brand icons make each row readable at a glance. Search, keyboard control, routing and reasoning effort are untouched. Install the `.tgz` through the plugin manager for icons only. To get both, use the Windows ZIP on the exact supported DSH `0.2.2-rc.5` build: close DSH, run `python desktop/apply.py status`, then `python desktop/apply.py install`, reopen DSH, and install the included `.tgz`. To undo grouping, close DSH and run `python desktop/apply.py rollback`; disable the icons separately in Plugins. The desktop patch is version- and hash-locked. GitHub's automatic source archives are not installers.
