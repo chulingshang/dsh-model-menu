@@ -1,0 +1,343 @@
+--- a/packages/client/ui-model-selection/src/client/ModelSelect.tsx
++++ b/packages/client/ui-model-selection/src/client/ModelSelect.tsx
+@@ -27,7 +27,7 @@
+  * chevron, and each row whose value that selection carries shows one in place
+  * of its check mark.
+  */
+-import { MenuGroup, MenuSurface, observeStickyMenuGroups } from '@deepseek-ai/dsh-client-ui-primitives'
++import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives'
+ import {
+   useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore,
+   type CSSProperties, type KeyboardEvent, type FocusEvent,
+@@ -72,6 +72,7 @@
+   const [open, setOpen] = useState(false)
+   const [pane, setPane] = useState<Pane>('root')
+   const [query, setQuery] = useState('')
++  const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set())
+   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null)
+   const [selectionFocus, setSelectionFocus] = useState(false)
+   // The in-menu error strip serves catalog loads (its Retry re-runs the
+@@ -87,6 +88,7 @@
+   const menuRef = useRef<HTMLDivElement | null>(null)
+   const groupsRef = useRef<HTMLDivElement | null>(null)
+   const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
++  const modelRefs = useRef<(HTMLButtonElement | null)[]>([])
+   const id = useId()
+   const anchorStyle: CSSProperties & Record<'--dsh-model-anchor', string> = {
+     '--dsh-model-anchor': `--dsh-model-${id.replaceAll(':', '')}`,
+@@ -113,12 +115,15 @@
+       } satisfies ModelSelection,
+     }))), [groups])
+   const showSearch = choices.length > 4
++  const searching = showSearch && query.trim() !== ''
+   const filteredGroups = useMemo(() => groups.map(group => ({
+     ...group, models: rankByName(group.models, showSearch ? query.trim() : ''),
+   })).filter(group => group.models.length > 0), [groups, query, showSearch])
+-  const visibleModels = useMemo(() => filteredGroups.flatMap(group => group.models.map(model => ({
+-    provider: group.id, model: model.id,
+-  }))), [filteredGroups])
++  const visibleModels = useMemo(() => filteredGroups.flatMap(group =>
++    searching || expandedGroups.has(group.id)
++      ? group.models.map(model => ({ provider: group.id, model: model.id }))
++      : [],
++  ), [filteredGroups, searching, expandedGroups])
+   const currentVisibleIndex = visibleModels.findIndex(model =>
+     model.provider === state.current?.provider && model.model === state.current.model)
+   const activeModelIndex = Math.min(highlightedIndex ?? Math.max(0, currentVisibleIndex), visibleModels.length - 1)
+@@ -192,7 +197,8 @@
+       // The checked row is the value in use; a pane without one opens on its
+       // first row.
+       const checked = menuRef.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]:not([disabled])')
+-      const target = checked ?? itemRefs.current.find(item => item !== null && !item.disabled)
++      const target = checked ?? menuRef.current?.querySelector<HTMLElement>('[data-model-group-header]')
++        ?? itemRefs.current.find(item => item !== null && !item.disabled)
+       // Rows a selection in flight disabled cannot take the keyboard; the
+       // trigger does, so the card's keys still reach the menu.
+       ;(target ?? triggerRef.current)?.focus()
+@@ -202,15 +208,9 @@
+     ;(cell !== null && cell !== undefined && !cell.disabled ? cell : triggerRef.current)?.focus()
+   }, [open, pane, showSearch])
+ 
+-  useEffect(() => {
+-    const viewport = groupsRef.current
+-    if (viewport === null) return
+-    return observeStickyMenuGroups(viewport)
+-  }, [available, open, pane, filteredGroups])
+-
+   useLayoutEffect(() => {
+-    if (open && pane === 'model' && activeModelIndex >= 0) {
+-      itemRefs.current[activeModelIndex]?.scrollIntoView({ block: 'nearest' })
++    if (open && pane === 'model' && activeModelIndex >= 0 && document.activeElement === searchRef.current) {
++      modelRefs.current[activeModelIndex]?.scrollIntoView({ block: 'nearest' })
+     }
+   }, [open, pane, activeModelIndex, visibleModels])
+ 
+@@ -221,6 +221,7 @@
+     triggerRef.current?.focus()
+     setQuery('')
+     setHighlightedIndex(null)
++    setExpandedGroups(new Set(currentChoice === undefined ? [] : [currentChoice.group.id]))
+     if (currentChoice === undefined) paneFocus.current = 'drill'
+     setPane(currentChoice === undefined ? 'model' : 'root')
+     setOpen(true)
+@@ -229,7 +230,18 @@
+ 
+   const changeQuery = (next: string): void => {
+     setQuery(next)
+-    setHighlightedIndex(0)
++    setHighlightedIndex(next.trim() === '' ? null : 0)
++  }
++
++  const toggleGroup = (groupId: string): void => {
++    if (searching) return
++    setExpandedGroups(previous => {
++      const next = new Set(previous)
++      if (next.has(groupId)) next.delete(groupId)
++      else next.add(groupId)
++      return next
++    })
++    setHighlightedIndex(null)
+   }
+ 
+   const close = (restoreFocus = false): void => {
+@@ -258,7 +270,7 @@
+ 
+   const moveFocus = (offset: number): void => {
+     const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>(
+-      'button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled])',
++      'button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled]), button[data-model-group-header]:not([disabled])',
+     ) ?? [])
+     if (items.length === 0) return
+     const active = items.findIndex(item => item === document.activeElement)
+@@ -281,9 +293,12 @@
+       return
+     }
+     if (!open) return
+-    if (pane === 'model' && showSearch && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
++    if (pane === 'model' && showSearch && event.target === searchRef.current
++      && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+       event.preventDefault()
+-      if (!busy && visibleModels.length > 0) {
++      if (!busy && !searching) {
++        moveFocus(event.key === 'ArrowDown' ? 1 : -1)
++      } else if (!busy && visibleModels.length > 0) {
+         const direction = event.key === 'ArrowDown' ? 1 : -1
+         setHighlightedIndex((activeModelIndex + direction + visibleModels.length) % visibleModels.length)
+         searchRef.current?.focus()
+@@ -292,7 +307,11 @@
+     }
+     if (pane === 'model' && showSearch && event.target instanceof HTMLInputElement
+       && (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey))) {
+-      if (event.key === 'Tab' && visibleModels.length === 0) return
++      if (event.key === 'Tab' && visibleModels.length === 0) {
++        event.preventDefault()
++        if (!searching) menuRef.current?.querySelector<HTMLElement>('[data-model-group-header]:not([disabled])')?.focus()
++        return
++      }
+       event.preventDefault()
+       const highlighted = visibleModels[activeModelIndex]
+       if (!busy && highlighted !== undefined) choose(highlighted)
+@@ -314,7 +333,7 @@
+       // so the keystroke stays unconsumed there.
+       const focused = document.activeElement
+       const rows = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>(
+-        'button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled])',
++        'button[role="menuitem"]:not([disabled]), button[role="menuitemradio"]:not([disabled]), button[role="switch"]:not([disabled]), button[data-model-group-header]:not([disabled])',
+       ) ?? [])
+       if (focused instanceof HTMLButtonElement && rows.includes(focused)) {
+         event.preventDefault()
+@@ -329,7 +348,8 @@
+         return
+       }
+       const checked = menuRef.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]:not([disabled])')
+-      ;(checked ?? rows.find(item => !item.disabled))?.focus()
++      const header = menuRef.current?.querySelector<HTMLElement>('[data-model-group-header]')
++      ;(checked ?? header ?? rows.find(item => !item.disabled))?.focus()
+       return
+     }
+     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+@@ -567,46 +587,66 @@
+                 aria-label={t('menu.model')}
+                 hidden={filteredGroups.length === 0}
+               >
+-                {filteredGroups.map((group) => {
++                {filteredGroups.map((group, groupIndex) => {
++                  const expanded = searching || expandedGroups.has(group.id)
++                  const containsSelected = state.current?.provider === group.id
++                    && group.models.some(model => model.id === state.current?.model)
+                   return (
+-                    <MenuGroup key={group.id} label={group.provider.name}>
+-                      {group.models.map((model) => {
+-                        const index = modelIndex++
+-                        const selected = state.current?.provider === group.id && state.current.model === model.id
+-                        return (
+-                          <button
+-                            ref={itemRef()}
+-                            type="button"
+-                            role="menuitemradio"
+-                            aria-checked={selected}
+-                            id={`${id}-model-${index}`}
+-                            tabIndex={showSearch ? -1 : 0}
+-                            onFocus={() => { setHighlightedIndex(index) }}
+-                            data-highlighted={index === activeModelIndex ? '' : undefined}
+-                            className={clsx(
+-                              css.option, css.modelOption, selected && css.selected, index === activeModelIndex && css.optionActive,
+-                            )}
+-                            onMouseMove={busy || index === activeModelIndex ? undefined : () => {
+-                              if (showSearch) setHighlightedIndex(index)
+-                              else itemRefs.current[index]?.focus()
+-                            }}
+-                            key={model.id}
+-                            title={model.name}
+-                            disabled={busy}
+-                            onClick={() => { choose({ provider: group.id, model: model.id }) }}
+-                          >
+-                            <span className={css.optionCopy}>
+-                              <span className={css.modelName}>{renderModelLabel(group.provider, model, 'option', selected)}</span>
+-                            </span>
+-                            <span className={css.check}>
+-                              {pending?.provider === group.id && pending.model === model.id
+-                                ? <StateDot state="ongoing" />
+-                                : selected ? <IconCheckOutlineRegular /> : null}
+-                            </span>
+-                          </button>
+-                        )
+-                      })}
+-                    </MenuGroup>
++                    <div key={group.id} className={css.modelGroup} role="group" aria-label={group.provider.name}>
++                      <button
++                        type="button"
++                        role="menuitem"
++                        data-model-group-header=""
++                        className={css.groupHeader}
++                        aria-expanded={expanded}
++                        aria-controls={`${id}-group-${groupIndex}`}
++                        disabled={busy || searching}
++                        onClick={() => { toggleGroup(group.id) }}
++                      >
++                        <span className={css.groupName}>{group.provider.name}</span>
++                        {containsSelected && <span className={css.groupSelected} aria-label={t('menu.model')}><IconCheckOutlineRegular /></span>}
++                        <span className={css.groupCount}>{group.models.length}</span>
++                        <span className={clsx(css.groupChevron, expanded && css.groupChevronOpen)} aria-hidden="true">▸</span>
++                      </button>
++                      <div id={`${id}-group-${groupIndex}`} role="group" aria-label={group.provider.name} hidden={!expanded}>
++                        {expanded && group.models.map((model) => {
++                          const index = modelIndex++
++                          const selected = state.current?.provider === group.id && state.current.model === model.id
++                          return (
++                            <button
++                              ref={element => { modelRefs.current[index] = element }}
++                              type="button"
++                              role="menuitemradio"
++                              aria-checked={selected}
++                              id={`${id}-model-${index}`}
++                              tabIndex={showSearch ? -1 : 0}
++                              onFocus={() => { setHighlightedIndex(index) }}
++                              data-highlighted={index === activeModelIndex ? '' : undefined}
++                              className={clsx(
++                                css.option, css.modelOption, selected && css.selected, index === activeModelIndex && css.optionActive,
++                              )}
++                              onMouseMove={busy || index === activeModelIndex ? undefined : () => {
++                                if (showSearch) setHighlightedIndex(index)
++                                else modelRefs.current[index]?.focus()
++                              }}
++                              key={model.id}
++                              title={model.name}
++                              disabled={busy}
++                              onClick={() => { choose({ provider: group.id, model: model.id }) }}
++                            >
++                              <span className={css.optionCopy}>
++                                <span className={css.modelName}>{renderModelLabel(group.provider, model, 'option', selected)}</span>
++                              </span>
++                              <span className={css.check}>
++                                {pending?.provider === group.id && pending.model === model.id
++                                  ? <StateDot state="ongoing" />
++                                  : selected ? <IconCheckOutlineRegular /> : null}
++                              </span>
++                            </button>
++                          )
++                        })}
++                      </div>
++                    </div>
+                   )
+                 })}
+               </div>
+--- a/packages/client/ui-model-selection/src/client/ModelSelect.module.css
++++ b/packages/client/ui-model-selection/src/client/ModelSelect.module.css
+@@ -244,6 +244,76 @@
+   overflow-y: auto;
+ }
+ 
++.modelGroup + .modelGroup {
++  margin-top: 2px;
++}
++
++.groupHeader {
++  box-sizing: border-box;
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  width: 100%;
++  min-height: 38px;
++  padding: 7px 9px;
++  border: 0;
++  border-radius: var(--dsw-radius-md);
++  outline: none;
++  background: transparent;
++  color: var(--dsw-alias-label-secondary);
++  font: inherit;
++  font-size: 12px;
++  font-weight: 600;
++  text-align: left;
++  cursor: pointer;
++}
++
++.groupHeader:focus-visible,
++.groupHeader:hover {
++  background: var(--dsw-alias-interactive-bg-hover);
++}
++
++.groupHeader:disabled {
++  cursor: default;
++}
++
++.groupName {
++  min-width: 0;
++  flex: 1;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++.groupCount {
++  color: var(--dsw-alias-label-tertiary);
++  font-weight: 400;
++}
++
++.groupSelected {
++  display: inline-flex;
++  width: 14px;
++  height: 14px;
++  color: var(--dsw-alias-label-secondary);
++}
++
++.groupChevron {
++  display: inline-block;
++  width: 12px;
++  color: var(--dsw-alias-label-tertiary);
++  font-size: 14px;
++  line-height: 12px;
++  transition: transform 120ms ease;
++}
++
++.groupChevronOpen {
++  transform: rotate(90deg);
++}
++
++.modelGroup .modelOption {
++  padding-left: 17px;
++}
++
+ .option {
+   box-sizing: border-box;
+   display: flex;
