@@ -1,0 +1,6 @@
+# Supplied only in the release ZIP, not in the source repository.
+/client.js
+# No original/backup/staging files belong in the source repository.
+*.bak
+*.pending
+__pycache__/
