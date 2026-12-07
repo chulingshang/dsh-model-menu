@@ -4,7 +4,7 @@
 
 ## 下载哪个文件？
 
-| 需求 | 在 [Releases](../../releases) 下载 | 安装范围 |
+| 需求 | 在 [Releases](https://github.com/chulingshang/dsh-model-menu/releases/latest) 下载 | 安装范围 |
 | --- | --- | --- |
 | 只要模型图标 | `local-dsh-composer-model-icons-1.0.0.tgz` | 标准 DSH bundle，通过插件管理安装、停用；不替换核心文件 |
 | 同时要分组和图标 | `dsh-model-menu-windows-dsh-0.2.2-rc.5.zip` | 两个功能一起下载，但分开安装；分组补丁只用于匹配指纹的 Windows DSH `0.2.2-rc.5` |
