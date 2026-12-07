@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 
 const root = import.meta.dirname
 const commit = '9c2670d3bce5275e0d1610272958121af87787bb' // dsh-v0.2.2-rc.5
-const expected = '56d293fb7fd8e664e10cfdab912b3f3d0f9c70e3f834e20026ab151de02a1958'
+const expected = 'd7e92bbf615e49ecae2e76fdcee83930192d63dd10574e136f478c1aedbc0227'
 const pkg = 'packages/client/ui-model-selection'
 const entry = `${pkg}/src/client/`
 const css = `${entry}ModelSelect.module.css`

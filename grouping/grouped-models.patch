@@ -17,15 +17,17 @@
    const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null)
    const [selectionFocus, setSelectionFocus] = useState(false)
    // The in-menu error strip serves catalog loads (its Retry re-runs the
-@@ -87,6 +88,7 @@
+@@ -87,6 +88,9 @@
    const menuRef = useRef<HTMLDivElement | null>(null)
    const groupsRef = useRef<HTMLDivElement | null>(null)
    const itemRefs = useRef<(HTMLButtonElement | null)[]>([])
 +  const modelRefs = useRef<(HTMLButtonElement | null)[]>([])
++  const headerRefs = useRef(new Map<string, HTMLButtonElement | null>())
++  const scrollToGroupRef = useRef<string | null>(null)
    const id = useId()
    const anchorStyle: CSSProperties & Record<'--dsh-model-anchor', string> = {
      '--dsh-model-anchor': `--dsh-model-${id.replaceAll(':', '')}`,
-@@ -113,12 +115,15 @@
+@@ -113,12 +117,15 @@
        } satisfies ModelSelection,
      }))), [groups])
    const showSearch = choices.length > 4
@@ -44,7 +46,7 @@
    const currentVisibleIndex = visibleModels.findIndex(model =>
      model.provider === state.current?.provider && model.model === state.current.model)
    const activeModelIndex = Math.min(highlightedIndex ?? Math.max(0, currentVisibleIndex), visibleModels.length - 1)
-@@ -192,7 +197,8 @@
+@@ -192,7 +199,8 @@
        // The checked row is the value in use; a pane without one opens on its
        // first row.
        const checked = menuRef.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]:not([disabled])')
@@ -54,7 +56,7 @@
        // Rows a selection in flight disabled cannot take the keyboard; the
        // trigger does, so the card's keys still reach the menu.
        ;(target ?? triggerRef.current)?.focus()
-@@ -202,15 +208,9 @@
+@@ -202,17 +210,21 @@
      ;(cell !== null && cell !== undefined && !cell.disabled ? cell : triggerRef.current)?.focus()
    }, [open, pane, showSearch])
  
@@ -71,8 +73,20 @@
 +      modelRefs.current[activeModelIndex]?.scrollIntoView({ block: 'nearest' })
      }
    }, [open, pane, activeModelIndex, visibleModels])
++
++  // Expanding a provider brings that provider's own rows into view. Without
++  // this the list keeps its previous scroll offset and the reader stays on
++  // whichever group was expanded before the click.
++  useLayoutEffect(() => {
++    const target = scrollToGroupRef.current
++    if (target === null) return
++    scrollToGroupRef.current = null
++    headerRefs.current.get(target)?.scrollIntoView({ block: 'start' })
++  }, [expandedGroups])
  
-@@ -221,6 +221,7 @@
+   if (!available) return null
+ 
+@@ -221,6 +233,7 @@
      triggerRef.current?.focus()
      setQuery('')
      setHighlightedIndex(null)
@@ -80,27 +94,31 @@
      if (currentChoice === undefined) paneFocus.current = 'drill'
      setPane(currentChoice === undefined ? 'model' : 'root')
      setOpen(true)
-@@ -229,7 +230,18 @@
+@@ -229,7 +242,23 @@
  
    const changeQuery = (next: string): void => {
      setQuery(next)
--    setHighlightedIndex(0)
 +    setHighlightedIndex(next.trim() === '' ? null : 0)
 +  }
 +
 +  const toggleGroup = (groupId: string): void => {
 +    if (searching) return
-+    setExpandedGroups(previous => {
-+      const next = new Set(previous)
-+      if (next.has(groupId)) next.delete(groupId)
-+      else next.add(groupId)
-+      return next
-+    })
-+    setHighlightedIndex(null)
++    if (expandedGroups.has(groupId)) {
++      const next = new Set(expandedGroups)
++      next.delete(groupId)
++      setExpandedGroups(next)
++      setHighlightedIndex(null)
++      return
++    }
++    // One provider at a time: the rows that appear are the ones the click
++    // asked for, not the provider the session was already using.
++    setExpandedGroups(new Set([groupId]))
+     setHighlightedIndex(0)
++    scrollToGroupRef.current = groupId
    }
  
    const close = (restoreFocus = false): void => {
-@@ -258,7 +270,7 @@
+@@ -258,7 +287,7 @@
  
    const moveFocus = (offset: number): void => {
      const items = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>(
@@ -109,7 +127,7 @@
      ) ?? [])
      if (items.length === 0) return
      const active = items.findIndex(item => item === document.activeElement)
-@@ -281,9 +293,12 @@
+@@ -281,9 +310,12 @@
        return
      }
      if (!open) return
@@ -124,7 +142,7 @@
          const direction = event.key === 'ArrowDown' ? 1 : -1
          setHighlightedIndex((activeModelIndex + direction + visibleModels.length) % visibleModels.length)
          searchRef.current?.focus()
-@@ -292,7 +307,11 @@
+@@ -292,7 +324,11 @@
      }
      if (pane === 'model' && showSearch && event.target instanceof HTMLInputElement
        && (event.key === 'Enter' || (event.key === 'Tab' && !event.shiftKey))) {
@@ -137,7 +155,7 @@
        event.preventDefault()
        const highlighted = visibleModels[activeModelIndex]
        if (!busy && highlighted !== undefined) choose(highlighted)
-@@ -314,7 +333,7 @@
+@@ -314,7 +350,7 @@
        // so the keystroke stays unconsumed there.
        const focused = document.activeElement
        const rows = Array.from(menuRef.current?.querySelectorAll<HTMLButtonElement>(
@@ -146,7 +164,7 @@
        ) ?? [])
        if (focused instanceof HTMLButtonElement && rows.includes(focused)) {
          event.preventDefault()
-@@ -329,7 +348,8 @@
+@@ -329,7 +365,8 @@
          return
        }
        const checked = menuRef.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]:not([disabled])')
@@ -156,7 +174,7 @@
        return
      }
      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-@@ -567,46 +587,66 @@
+@@ -567,46 +604,70 @@
                  aria-label={t('menu.model')}
                  hidden={filteredGroups.length === 0}
                >
@@ -209,6 +227,10 @@
 +                        type="button"
 +                        role="menuitem"
 +                        data-model-group-header=""
++                        ref={element => {
++                          if (element === null) headerRefs.current.delete(group.id)
++                          else headerRefs.current.set(group.id, element)
++                        }}
 +                        className={css.groupHeader}
 +                        aria-expanded={expanded}
 +                        aria-controls={`${id}-group-${groupIndex}`}
