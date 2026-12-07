@@ -24,7 +24,7 @@ class ReleasePinsTest(unittest.TestCase):
         self.assertEqual(apply.PACKAGE, "@deepseek-ai/dsh-client-ui-model-selection")
         self.assertEqual(apply.VERSION, "0.2.2-rc.5")
         self.assertEqual(apply.ORIGINAL_SHA256, "48ccaabb92a3b40ac88ad42b2e1695057381ee53047da7d7b9bd04045040a96e")
-        self.assertEqual(apply.PATCHED_SHA256, "56d293fb7fd8e664e10cfdab912b3f3d0f9c70e3f834e20026ab151de02a1958")
+        self.assertEqual(apply.PATCHED_SHA256, "d7e92bbf615e49ecae2e76fdcee83930192d63dd10574e136f478c1aedbc0227")
         self.assertEqual(apply.DEFAULT_BUNDLE, Path(apply.__file__).resolve().with_name("client.js"))
 
 

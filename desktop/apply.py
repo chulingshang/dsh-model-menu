@@ -15,7 +15,7 @@ from contextlib import contextmanager
 PACKAGE = "@deepseek-ai/dsh-client-ui-model-selection"
 VERSION = "0.2.2-rc.5"
 ORIGINAL_SHA256 = "48ccaabb92a3b40ac88ad42b2e1695057381ee53047da7d7b9bd04045040a96e"
-PATCHED_SHA256 = "56d293fb7fd8e664e10cfdab912b3f3d0f9c70e3f834e20026ab151de02a1958"
+PATCHED_SHA256 = "d7e92bbf615e49ecae2e76fdcee83930192d63dd10574e136f478c1aedbc0227"
 BACKUP_NAME = f"client.js.dsh-model-menu-{VERSION}.bak"
 DEFAULT_BUNDLE = Path(__file__).resolve().with_name("client.js")
 WARNING = "请先完全退出 DeepSeek Harness，再运行 install 或 rollback；DSH 更新可能覆盖此修改。"
