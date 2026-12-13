@@ -112,15 +112,18 @@ window.__ModuleLoader__.load({
       const sections = Array.from(menu.querySelectorAll(SECTION));
       const isSearching = searching(menu);
       const current = isSearching ? null : currentSection(menu);
+      // The section list is built incrementally and swapped between panes, so its
+      // shape doubles as the "this is a fresh render" signal. Sorted, so promoting a
+      // section does not read as a new render.
+      const key = sections.map((section) => nameOf(section)).sort().join('\u0000');
       let session = sessions.get(menu);
 
-      // Fresh open: a new menu node, or one that had been emptied by unmounting.
-      if (session === undefined || (session.count === 0 && sections.length > 0)) {
-        session = { open: new Set(), resolved: false, count: 0 };
+      if (session === undefined || session.key !== key) {
+        session = { open: new Set(), resolved: false, key };
         sessions.set(menu, session);
       }
       if (current !== null) {
-        // Only the first sync of this open sets the open set; later syncs must not
+        // Only the first sync of this render sets the open set; later syncs must not
         // undo a group the visitor folded by hand.
         if (!session.resolved) {
           const name = nameOf(current);
@@ -130,7 +133,6 @@ window.__ModuleLoader__.load({
         }
         promote(current);
       }
-      session.count = sections.length;
 
       for (const section of sections) {
         const heading = headingOf(section);
