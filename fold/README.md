@@ -31,12 +31,18 @@ DSH → 插件 → 添加插件 → 选本目录
 </div>
 ```
 
-折叠实现：**默认折叠**。`<section>` 没有 `data-fold-open` 时，一条 CSS 把该 section 里除
+折叠实现：菜单**每次打开都以「正在使用的模型」为起点**——那个模型所在的供应商分组被移到最上面并展开，
+其余分组一律折叠，不管上次开过哪些。同一次打开里还可以点开别的组，下次打开又回到当前模型。
+
+展开/折叠本身靠一条 CSS：`<section>` 没有 `data-fold-open` 时，把该 section 里除
 `[data-menu-group-start]` 和 `[data-menu-group-heading]` 以外的子元素 `display:none`；点标题加上
 `data-fold-open` 即展开。属性挂在 `<section>` 上（React 不写这个属性），所以重渲染不会把状态冲掉。
 
 - 组标题可点（`role="button"` + `aria-expanded`），带 ▾/▸ 三角。
-- **展开**状态按供应商名存 `localStorage['dsh.model-menu-fold.expanded.v1']`；不在集合里 = 折叠。
+- 当前模型靠 `button[role="menuitemradio"][aria-checked="true"]` 认出来；它所在的 `section` 会被
+  `insertBefore` 到同级第一个，并打上 `data-fold-current`（标题不压暗）。焦点若正好在被移动的子树里，
+  移动后补回焦点，键盘导航仍按视觉顺序走。供应商列表那一屏没有这个标记，就保持全折叠。
+- 状态按「这次打开」算，不落 `localStorage`：需求是每次打开都只看当前模型那一家。
 - 菜单搜索框有输入时强制全展开（否则会把搜索结果藏起来）。
 - 字号：组标题 11px/500 → 13px/600；模型名 13px → 14px；行高 34px → 38px；搜索框 12px → 13px。
   这些值都在 `client.js` 顶部的 `CSS` 数组里，想再大就改那里的数字。
