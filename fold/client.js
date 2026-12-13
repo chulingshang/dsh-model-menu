@@ -11,9 +11,10 @@
 // cannot undo a fold.
 //
 // Every time the menu opens it starts from the model in use: that model's
-// provider group is moved to the top and opened, and every other group is
-// folded, whatever was open the last time. Opening another group during the
-// same visit is allowed; the next open resets to the current model again.
+// provider group is opened and scrolled into view, and every other group is
+// folded, whatever was open the last time. The provider order is left exactly as
+// DSH renders it. Opening another group during the same visit is allowed; the
+// next open resets to the current model again.
 window.__ModuleLoader__.load({
   id: '@local/dsh-model-menu-fold',
   factory() {
@@ -74,32 +75,15 @@ window.__ModuleLoader__.load({
       return section !== null && menu.contains(section) ? section : null;
     }
 
-    // Move a section above its siblings. Moving a focused subtree can drop focus
-    // in Chromium, so put it back when the moved section held the focused row.
-    function promote(section) {
-      const parent = section.parentElement;
-      if (parent === null) return;
-      let first = null;
-      for (const child of parent.children) {
-        if (child.matches(SECTION)) {
-          first = child;
-          break;
-        }
-      }
-      if (first === null || first === section) return;
-      const active = document.activeElement;
-      const restore = active instanceof HTMLElement && section.contains(active) ? active : null;
+    // Keep the current section in sight without touching the order: every other
+    // group folds, so the list usually shrinks enough on its own; when it does not,
+    // scroll the smallest amount that brings the section back into view.
+    function reveal(section) {
+      if (section.getClientRects().length === 0) return;
       try {
-        parent.insertBefore(section, first);
+        section.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       } catch {
-        return;
-      }
-      if (restore !== null && document.activeElement !== restore) {
-        try {
-          restore.focus({ preventScroll: true });
-        } catch {
-          // Focus moved on purpose; nothing to repair.
-        }
+        // Older engines: leave the scroll position alone.
       }
     }
 
@@ -113,8 +97,7 @@ window.__ModuleLoader__.load({
       const isSearching = searching(menu);
       const current = isSearching ? null : currentSection(menu);
       // The section list is built incrementally and swapped between panes, so its
-      // shape doubles as the "this is a fresh render" signal. Sorted, so promoting a
-      // section does not read as a new render.
+      // shape doubles as the "this is a fresh render" signal.
       const key = sections.map((section) => nameOf(section)).sort().join('\u0000');
       let session = sessions.get(menu);
 
@@ -122,6 +105,7 @@ window.__ModuleLoader__.load({
         session = { open: new Set(), resolved: false, key };
         sessions.set(menu, session);
       }
+      let pending = null;
       if (current !== null) {
         // Only the first sync of this render sets the open set; later syncs must not
         // undo a group the visitor folded by hand.
@@ -130,8 +114,8 @@ window.__ModuleLoader__.load({
           session.open.clear();
           if (name !== '') session.open.add(name);
           session.resolved = true;
+          pending = current;
         }
-        promote(current);
       }
 
       for (const section of sections) {
@@ -147,6 +131,8 @@ window.__ModuleLoader__.load({
         heading.setAttribute('aria-expanded', String(open));
         if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '0');
       }
+      // Scroll only after the other groups have folded, so the offset is the final one.
+      if (pending !== null) reveal(pending);
     }
 
     function syncAll() {

@@ -47,7 +47,7 @@ DSH 0.3 自带了「按提供商分组 + 组标题吸顶」，但**分组不可�
 
 行为：
 
-- **每次打开都以当前模型为起点**：正在使用的模型所在的供应商分组排到最上面并展开，其余分组一律折叠（不记住上次开过哪些）。同一次打开里可以再点开别的组，下次打开又回到当前模型。
+- **每次打开都以当前模型为起点**：正在使用的模型所在的供应商分组展开并滚到可见处，其余分组一律折叠（不记住上次开过哪些）；供应商顺序保持原样，不重排。同一次打开里可以再点开别的组，下次打开又回到当前模型。
 - 菜单搜索框里有输入时强制全展开，否则会把搜索结果藏起来。
 - 顺手放大了菜单字号：组标题 11px/500 → 13px/600，模型名 13px → 14px，行高 34px → 38px，搜索框 12px → 13px。这些数字都在 `fold/client.js` 顶部的 `CSS` 数组里，想再大直接改。
 
@@ -90,6 +90,6 @@ DSH 0.3 自带了「按提供商分组 + 组标题吸顶」，但**分组不可�
 
 **English:** This community project adds collapsible provider groups and local brand icons to the DSH composer. It exists because collecting free credits from one provider after another leaves the model menu as one long flat list — dozens of providers, hundreds of models, no visible clue which is which. Grouping puts providers first and expands only the one you want; brand icons make each row readable at a glance. Search, keyboard control, routing and reasoning effort are untouched.
 
-Pick by DSH version. On **0.3 and later**, install the [`fold/`](./fold) bundle through the plugin manager (`target` may be `link:<abs path to fold>`); each open starts on the model in use (its provider group is moved to the top and expanded, every other group folds regardless of the previous visit), and a typed search query expands everything. DSH 0.3 ships provider grouping with sticky group headers but **no collapsing**, and it packs the client into `resources/app.asar` — the file the 0.2 patch replaced no longer exists on disk, and the archive is locked while DSH runs. That is why folding moved to a standard bundle that touches nothing inside the install directory. Install the `.tgz` for icons only, and disable the icons separately in Plugins.
+Pick by DSH version. On **0.3 and later**, install the [`fold/`](./fold) bundle through the plugin manager (`target` may be `link:<abs path to fold>`); each open starts on the model in use (its provider group is expanded and scrolled into view, every other group folds regardless of the previous visit, and the provider order is left untouched), and a typed search query expands everything. DSH 0.3 ships provider grouping with sticky group headers but **no collapsing**, and it packs the client into `resources/app.asar` — the file the 0.2 patch replaced no longer exists on disk, and the archive is locked while DSH runs. That is why folding moved to a standard bundle that touches nothing inside the install directory. Install the `.tgz` for icons only, and disable the icons separately in Plugins.
 
 On the exact DSH `0.2.2-rc.5` build you can still use the Windows ZIP: close DSH, run `python desktop/apply.py status`, then `python desktop/apply.py install`, reopen DSH, and install the included `.tgz`. To undo grouping, close DSH and run `python desktop/apply.py rollback`. The desktop patch is version- and hash-locked and refuses to write on 0.3+. GitHub's automatic source archives are not installers.
