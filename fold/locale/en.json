@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Model menu folding",
+    "description": "Makes the model menu's provider groups collapsible: they start folded and open only the provider you pick, while a search query expands everything. Also enlarges the menu text slightly. Routing and reasoning effort are untouched."
+  }
+}

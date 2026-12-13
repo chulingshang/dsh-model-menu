@@ -6,9 +6,10 @@
   "description": "Collapsible provider groups in the DSH composer model menu.",
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js"
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json"
   },
-  "files": ["index.js", "client.js", "cordis.patch.yml", "README.md"],
+  "files": ["index.js", "client.js", "cordis.patch.yml", "locale/*.json", "README.md"],
   "engines": { "dsh": ">=0.3.0-rc.1 <0.4.0-0" },
   "dsh": {
     "bundle": { "patch": "./cordis.patch.yml" },
